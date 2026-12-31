@@ -198,7 +198,7 @@ function chainCard({ activities, links }) {
       }
       result.textContent = 'Spojuji…';
       const name = fileName(chosen[0], '_joined');
-      offerFile(result, joinFit(parts), name, 'Ve Stravě smaž původní části a pak ', stravaLink('nahraj spojený soubor'), '.');
+      offerFile(result, joinFit(parts), name, 'Než ho nahraješ na Stravu, smaž tam původní části.');
     } catch (error) {
       result.classList.add('error');
       result.textContent = error.message;
