@@ -30,6 +30,8 @@ a { color: var(--accent); }
 .info span { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
 .link { margin: 0 0 0 .6rem; padding: .25rem 0 .25rem 1.35rem; border-left: 2px dashed var(--accent); color: var(--muted); font-size: .85rem; }
 .summary { margin: .75rem 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.actions a { padding: .6rem 0; font-size: .9rem; }
 .result { margin: .75rem 0 0; }
 .result:empty, #status:empty { display: none; }
 .error { color: var(--error); }

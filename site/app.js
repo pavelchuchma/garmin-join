@@ -211,7 +211,8 @@ function chainCard({ activities, links }) {
   boxes.forEach((b) => b.addEventListener('change', refresh));
   button.addEventListener('click', join);
   refresh();
-  return el('section', { className: 'card' }, list, summary, button, result);
+  const actions = el('div', { className: 'actions' }, button, stravaLink('Nahrát na Stravu'));
+  return el('section', { className: 'card' }, list, summary, actions, result);
 }
 
 function render(activities, ends) {
