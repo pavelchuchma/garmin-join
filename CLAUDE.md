@@ -12,7 +12,9 @@ See `README.md` for the purpose, status and planned design. Keep its status tabl
   they contain GPS positions and heart rate.
 - Deploying, pushing to a remote, and uploading or deleting activities on Garmin or
   Strava each need an explicit go-ahead from the owner.
-- After every change of `merge_fit.py`, join a real pair and run `tools/verify_merge.py`.
+- `site/fit.js` and `merge_fit.py` are the same algorithm; change both together and run `node --test`.
+  Then join a real pair and run `tools/verify_merge.py`.
+- A push to `master` deploys the site.
 
 ## Garmin Personal API (verified 2026-12-31)
 
@@ -21,6 +23,7 @@ Docs: <https://developer.garmin.com/gc-developer-program/personal/swagger-docs>
 - Base URL `https://personal.connectapi.garmin.com`, read-only: no upload, no delete.
 - Token: `POST /personalapitoken-service/personal-api/personal-api-key/token` with header
   `Authorization: ApiKey <key>`. The response body is the token as plain text, valid 24 h, no refresh.
+- The list has `endLatitude`, `endLongitude` and `endTimeGMT`, enough to find chains without the files.
 - List: `GET /activitylist-service/activities/search/activities?startDate=&endDate=&start=&limit=`
   with `Authorization: Bearer <token>`.
 - File: `GET /download-service/files/activity/{activityId}` returns a ZIP with one
@@ -49,6 +52,6 @@ Docs: <https://developer.garmin.com/gc-developer-program/personal/swagger-docs>
 
 ## Open points
 
-- Test the Strava upload of a joined file from the phone browser before building the web app.
-- Chains of more than two activities.
-- Files from newer devices (developer fields, multiple sessions).
+- Test the page and the Strava upload of a joined file on a phone.
+- Files from newer devices are covered only by synthetic tests; multisport is not supported.
+- Chrome blocks automatic downloads after several in a row, so the page keeps a link for a manual click.

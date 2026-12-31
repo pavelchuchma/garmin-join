@@ -3,10 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>garmin-join</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <h1>garmin-join</h1>
-  <p>Připravuje se.</p>
+  <header>
+    <h1>garmin-join</h1>
+    <p>Spojí navazující aktivity z Garminu do jednoho souboru pro Stravu.</p>
+  </header>
+
+  <noscript>Stránka potřebuje JavaScript.</noscript>
+
+  <section id="setup" class="card" hidden>
+    <h2>Klíč ke Garminu</h2>
+    <ol>
+      <li>Na stránce <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">Personal API Key</a> vytvoř klíč.</li>
+      <li>Celý ho zkopíruj, Garmin ho ukáže jen jednou.</li>
+      <li>Vlož ho sem.</li>
+    </ol>
+    <form id="keyForm">
+      <label for="key">Klíč</label>
+      <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit">Uložit a načíst aktivity</button>
+    </form>
+    <p class="note">Klíč zůstane uložený jen v tomto prohlížeči. Ke Garminu se posílá přes Netlify, kde stránka běží.
+      Umí jen číst, ale zpřístupňuje i zdravotní data, proto ho nezadávej na cizím zařízení.</p>
+  </section>
+
+  <main id="main" hidden>
+    <div class="toolbar">
+      <h2>Posledních 7 dní</h2>
+      <button id="reload" type="button" class="secondary">Obnovit</button>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="chains"></div>
+    <section id="singlesBox" hidden>
+      <h3>Samostatné aktivity</h3>
+      <ul id="singles"></ul>
+    </section>
+    <footer>
+      <p class="note">„Stáhnout“ uloží původní soubor z Garminu beze změny, třeba když ho Strava převzala jen zčásti.</p>
+      <p class="note">Spojit jde aktivity stejného sportu, které na sebe navazují do 200 m a s pauzou do 3 hodin.</p>
+      <button id="forget" type="button" class="secondary">Smazat klíč z tohoto prohlížeče</button>
+    </footer>
+  </main>
 </body>
 </html>
