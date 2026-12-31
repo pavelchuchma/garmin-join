@@ -1,0 +1,54 @@
+# garmin-join: guidance for AI assistants
+
+See `README.md` for the purpose, status and planned design. Keep its status table current.
+
+## Rules
+
+- Code, comments, docs and commit messages are in English; texts shown on the web page are in Czech.
+- Web page: plain HTML, CSS and JavaScript in `site/`, no build step, no third-party code, no inline
+  scripts or styles (the CSP blocks them).
+- Python tools: standard library only; `fitdecode` is for `tools/` only.
+- Never print, log or commit the Garmin API key or access tokens. Never commit activity files:
+  they contain GPS positions and heart rate.
+- Deploying, pushing to a remote, and uploading or deleting activities on Garmin or
+  Strava each need an explicit go-ahead from the owner.
+- After every change of `merge_fit.py`, join a real pair and run `tools/verify_merge.py`.
+
+## Garmin Personal API (verified 2026-12-31)
+
+Docs: <https://developer.garmin.com/gc-developer-program/personal/swagger-docs>
+
+- Base URL `https://personal.connectapi.garmin.com`, read-only: no upload, no delete.
+- Token: `POST /personalapitoken-service/personal-api/personal-api-key/token` with header
+  `Authorization: ApiKey <key>`. The response body is the token as plain text, valid 24 h, no refresh.
+- List: `GET /activitylist-service/activities/search/activities?startDate=&endDate=&start=&limit=`
+  with `Authorization: Bearer <token>`.
+- File: `GET /download-service/files/activity/{activityId}` returns a ZIP with one
+  `<id>_ACTIVITY.fit`.
+- Browser calls are blocked (CORS preflight returns 403), hence the Netlify proxy. A foreign `Origin`
+  header on the request itself is accepted.
+- Without an `Authorization` header the list returns 400, with an invalid one 401. This shows whether
+  a proxy forwards the header.
+- Rate limits exist but are not published; handle 429.
+- Key on the Mac: Keychain item `garmin-personal-api`.
+
+## FIT facts
+
+- Files from Garmin are little-endian and hold undocumented messages; the same activity exported
+  from Strava is big-endian and without them. Prefer the Garmin file. `merge_fit.py` handles both.
+- The merge works on raw messages, so unknown fields survive. Messages that exist once per activity
+  (e.g. 79, 140) are therefore present twice in the joined file.
+- Garmin Connect refused the joined file as already uploaded. The likely cause is that `file_id`
+  (serial number, `time_created`) equals the first part; not confirmed. Strava is untested.
+
+## Netlify
+
+- Only `site/` is published. Keep keys, activity files and private notes out of the repository.
+- To verify after the first deployment: the proxy forwards `Authorization`, Garmin accepts requests
+  from Netlify, and responses with personal data are not cached by the CDN (`cache-status` header).
+
+## Open points
+
+- Test the Strava upload of a joined file from the phone browser before building the web app.
+- Chains of more than two activities.
+- Files from newer devices (developer fields, multiple sessions).

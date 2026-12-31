@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.idea/
+.DS_Store
+
+# Activity files and keys are personal data
+*.fit
+*.gpx
+*.tcx
+*.zip
+*.key
+.env

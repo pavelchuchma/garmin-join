@@ -1,0 +1,30 @@
+[build]
+  publish = "site"
+
+# Garmin blocks calls from other origins, so the page calls these same-origin paths instead.
+# Only the three endpoints the app needs are proxied.
+[[redirects]]
+  from = "/api/token"
+  to = "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/activities"
+  to = "https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/file/:id"
+  to = "https://personal.connectapi.garmin.com/download-service/files/activity/:id"
+  status = 200
+  force = true
+
+# The page holds the user's Garmin key: no third-party code, no requests to other hosts.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
