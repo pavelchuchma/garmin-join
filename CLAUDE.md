@@ -1,6 +1,6 @@
 # garmin-join: guidance for AI assistants
 
-See `README.md` for the purpose, status and planned design. Keep its status table current.
+See `README.md` for the purpose, status and design. Keep its status table current.
 
 ## Rules
 
@@ -44,16 +44,18 @@ Docs: <https://developer.garmin.com/gc-developer-program/personal/swagger-docs>
 - The merge works on raw messages, so unknown fields survive. Messages that exist once per activity
   (e.g. 79, 140) are therefore present twice in the joined file.
 - Garmin Connect refused the joined file as already uploaded. The likely cause is that `file_id`
-  (serial number, `time_created`) equals the first part; not confirmed. Strava is untested.
+  (serial number, `time_created`) equals the first part; not confirmed. Strava accepted a joined file
+  (2026-12-31).
 
 ## Netlify
 
 - Only `site/` is published. Keep keys, activity files and private notes out of the repository.
-- To verify after the first deployment: the proxy forwards `Authorization`, Garmin accepts requests
-  from Netlify, and responses with personal data are not cached by the CDN (`cache-status` header).
+- Verified 2026-12-31: the proxy forwards `Authorization`, Garmin accepts requests from Netlify, and
+  responses with personal data are `no-store` and not cached by the CDN (`cache-status` header).
+  Check the caching again after changing the proxy rules.
 
 ## Open points
 
-- Test the page and the Strava upload of a joined file on a phone.
-- Files from newer devices are covered only by synthetic tests; multisport is not supported.
+- Real files tested: Forerunner 35 and Vivoactive 4S. Developer fields and chains of three or more are
+  covered only by synthetic tests; multisport is not supported.
 - Chrome blocks automatic downloads after several in a row, so the page keeps a link for a manual click.
