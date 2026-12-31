@@ -6,11 +6,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
-import { joinFit, unzipFit } from '../site/fit.js';
+import { joinFit, lastPosition, unzipFit } from '../site/fit.js';
 import { findChains, link } from '../site/chains.js';
 
-const U8 = 0x02, U16 = 0x84, U32 = 0x86;
-const SIZE = { [U8]: 1, [U16]: 2, [U32]: 4 };
+const U8 = 0x02, U16 = 0x84, U32 = 0x86, S32 = 0x85;
+const SIZE = { [U8]: 1, [U16]: 2, [U32]: 4, [S32]: 4 };
 
 function crc(data) {
   let c = 0;
@@ -28,7 +28,7 @@ function int(value, size, big) {
 }
 
 // A tiny FIT activity; fields are [number, type, value].
-function makeFit({ start, seconds, meters, hr, laps = 1, sessions = 1, big = false, dev = false }) {
+function makeFit({ start, seconds, meters, hr, laps = 1, sessions = 1, big = false, dev = false, positions = [] }) {
   const out = [];
   const message = (local, num, fields, devBytes = 0) => {
     out.push(Buffer.from([0x40 | (devBytes ? 0x20 : 0) | local, 0, big ? 1 : 0]), int(num, 2, big), Buffer.from([fields.length]));
@@ -43,6 +43,7 @@ function makeFit({ start, seconds, meters, hr, laps = 1, sessions = 1, big = fal
   for (let i = 0; i <= 4; i++) {
     message(2, 20, [[253, U32, start + seconds * i / 4], [5, U32, meters * 25 * i], [3, U8, hr]], dev ? 3 : 0);
   }
+  for (const [lat, lon] of positions) message(2, 20, [[253, U32, start + seconds], [0, S32, lat], [1, S32, lon]]);
   for (let i = 0; i < laps; i++) message(3, 19, [[254, U16, i], [253, U32, start + seconds]]);
   message(1, 21, [[253, U32, start + seconds], [0, U8, 8], [1, U8, 9]]);
   for (let i = 0; i < sessions; i++) {
@@ -103,6 +104,13 @@ test('joined session has the right totals', () => {
   assert.equal(session.readUInt16LE(29), 6);
 });
 
+test('last position skips points without GPS', () => {
+  const noFix = 0x7FFFFFFF;
+  const positions = [[2 ** 29, 2 ** 28], [2 ** 29, 2 ** 27], [noFix, noFix]];
+  assert.deepEqual(lastPosition(makeFit({ ...A, positions })), [45, 11.25]);
+  assert.equal(lastPosition(makeFit(A)), null);
+});
+
 test('bad input is refused', () => {
   const a = makeFit(A);
   assert.throws(() => joinFit([makeFit(B), a]), /překrývají/);
@@ -144,6 +152,13 @@ test('chains follow the time, place and sport rules', () => {
   assert.equal(link(a, activity('10:00:00', '11:00:00', 49.0019)), null);
   assert.equal(link(a, activity('10:00:00', '11:00:00', 49, 'running')), null);
   assert.equal(link({ ...a, endLatitude: null }, activity('10:00:00', '11:00:00')), null);
+
+  // Garmin's end is far away, the recorded one is right (and the other way round).
+  const wrong = { ...a, activityId: 1, endLatitude: 50 };
+  const next = { ...activity('10:00:00', '11:00:00'), activityId: 2 };
+  assert.equal(findChains([wrong, next]).length, 2);
+  assert.equal(findChains([wrong, next], new Map([[1, [49, 18]]])).length, 1);
+  assert.equal(findChains([{ ...a, activityId: 1 }, next], new Map([[1, [50, 18]]])).length, 2);
 
   const chains = findChains([activity('18:00:00', '19:00:00'), activity('11:30:00', '12:00:00'), activity('10:00:00', '11:00:00'), a]);
   assert.deepEqual(chains.map((c) => c.activities.length), [1, 3]);

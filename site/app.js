@@ -1,5 +1,5 @@
-import { joinFit, unzipFit } from './fit.js';
-import { findChains } from './chains.js';
+import { joinFit, lastPosition, unzipFit } from './fit.js';
+import { byStart, findChains, pauseBetween } from './chains.js';
 
 const KEY = 'garminApiKey';
 const DAYS = 7;
@@ -11,6 +11,7 @@ const SPORTS = {
 
 const $ = (id) => document.getElementById(id);
 let token = null;
+const files = new Map(); // activityId -> FIT bytes
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -54,8 +55,27 @@ async function loadActivities() {
 }
 
 async function downloadFit(id) {
-  const response = await garmin(`/api/file/${id}`);
-  return unzipFit(new Uint8Array(await response.arrayBuffer()));
+  if (!files.has(id)) {
+    const response = await garmin(`/api/file/${id}`);
+    files.set(id, await unzipFit(new Uint8Array(await response.arrayBuffer())));
+  }
+  return files.get(id);
+}
+
+// Last GPS points of the activities that are followed by another one soon enough.
+async function loadEnds(activities) {
+  const ends = new Map();
+  const sorted = byStart(activities);
+  for (const [i, a] of sorted.entries()) {
+    if (i + 1 === sorted.length || pauseBetween(a, sorted[i + 1]) === null) continue;
+    try {
+      const end = lastPosition(await downloadFit(a.activityId));
+      if (end) ends.set(a.activityId, end);
+    } catch (error) {
+      console.warn('Cannot read the end of activity', a.activityId, error.message); // Garmin's own value is used
+    }
+  }
+  return ends;
 }
 
 // --- formatting
@@ -194,8 +214,8 @@ function chainCard({ activities, links }) {
   return el('section', { className: 'card' }, list, summary, button, result);
 }
 
-function render(activities) {
-  const chains = findChains(activities);
+function render(activities, ends) {
+  const chains = findChains(activities, ends);
   const joinable = chains.filter((c) => c.activities.length > 1);
   const single = chains.filter((c) => c.activities.length === 1);
   $('chains').replaceChildren(...joinable.map(chainCard));
@@ -211,7 +231,8 @@ async function refreshList() {
   $('singlesBox').hidden = true;
   setStatus('Načítám aktivity…');
   try {
-    render(await loadActivities());
+    const activities = await loadActivities();
+    render(activities, await loadEnds(activities));
   } catch (error) {
     setStatus(error.message, true);
   } finally {
@@ -239,6 +260,7 @@ $('reload').addEventListener('click', refreshList);
 $('forget').addEventListener('click', () => {
   localStorage.removeItem(KEY);
   token = null;
+  files.clear();
   $('chains').replaceChildren();
   $('singles').replaceChildren();
   showPage();

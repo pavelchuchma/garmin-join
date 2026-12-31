@@ -17,6 +17,7 @@ AVERAGES = (16, 18, 20, 57)  # heart rate, cadence, power, temperature
 MAXIMA = (15, 125, 17, 19, 21, 58, 50, 128, 29, 30)  # speed, HR, cadence, power, temperature, altitude, NE corner
 MINIMA = (71, 127, 31, 32)  # altitude, SW corner
 AVG_SPEED = (14, 124)
+END_POSITION = (38, 39)
 
 # base type: (struct code, invalid value)
 TYPES = {0x00: ('B', 0xFF), 0x02: ('B', 0xFF), 0x0A: ('B', 0), 0x01: ('b', 0x7F),
@@ -122,6 +123,7 @@ def merge_session(a, b):
     both(SUMS, lambda x, y: x + y)
     both(MAXIMA, max)
     both(MINIMA, min)
+    both(END_POSITION, lambda x, y: y)
     if a.get(DISTANCE) is not None and a.get(TIMER):
         for n in AVG_SPEED:
             if a.get(n) is not None:

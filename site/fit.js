@@ -11,6 +11,7 @@ const AVERAGES = [16, 18, 20, 57]; // heart rate, cadence, power, temperature
 const MAXIMA = [15, 125, 17, 19, 21, 58, 50, 128, 29, 30]; // speed, HR, cadence, power, temperature, altitude, NE corner
 const MINIMA = [71, 127, 31, 32]; // altitude, SW corner
 const AVG_SPEED = [14, 124];
+const END_POSITION = [38, 39];
 
 // base type: [DataView accessor, size, invalid value]
 const TYPES = {
@@ -120,6 +121,7 @@ function mergeSession(a, b) {
   both(SUMS, (x, y) => x + y);
   both(MAXIMA, Math.max);
   both(MINIMA, Math.min);
+  both(END_POSITION, (x, y) => y);
   if (a.get(DISTANCE) !== null && a.get(TIMER)) {
     for (const n of AVG_SPEED) {
       if (a.get(n) !== null) a.set(n, halfUp(a.get(DISTANCE) * 10000 / a.get(TIMER)));
@@ -182,6 +184,12 @@ function joinTwo(dataA, dataB) {
 
 export function joinFit(parts) {
   return parts.reduce(joinTwo);
+}
+
+// Returns [latitude, longitude] of the last recorded GPS point in degrees, or null.
+export function lastPosition(data) {
+  const last = parse(data).messages.findLast((m) => m.num === RECORD && m.get(0) !== null && m.get(1) !== null);
+  return last ? [last.get(0), last.get(1)].map((semicircles) => semicircles * 180 / 2 ** 31) : null;
 }
 
 // Returns the only .fit file from a ZIP archive.

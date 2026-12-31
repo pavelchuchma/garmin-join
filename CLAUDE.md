@@ -23,7 +23,9 @@ Docs: <https://developer.garmin.com/gc-developer-program/personal/swagger-docs>
 - Base URL `https://personal.connectapi.garmin.com`, read-only: no upload, no delete.
 - Token: `POST /personalapitoken-service/personal-api/personal-api-key/token` with header
   `Authorization: ApiKey <key>`. The response body is the token as plain text, valid 24 h, no refresh.
-- The list has `endLatitude`, `endLongitude` and `endTimeGMT`, enough to find chains without the files.
+- Do not trust `endLatitude`/`endLongitude` in the list: they come from the FIT session, where some
+  watches (Vivoactive 4S) store the end of the first lap. The app reads the last GPS record instead.
+  `endTimeGMT` and the start position are right.
 - List: `GET /activitylist-service/activities/search/activities?startDate=&endDate=&start=&limit=`
   with `Authorization: Bearer <token>`.
 - File: `GET /download-service/files/activity/{activityId}` returns a ZIP with one

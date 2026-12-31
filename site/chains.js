@@ -13,22 +13,32 @@ export function distanceM(lat1, lon1, lat2, lon2) {
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
-// Returns {pause, distance} when b continues a, otherwise null.
-export function link(a, b) {
-  const coordinates = [a.endLatitude, a.endLongitude, b.startLatitude, b.startLongitude];
-  if (!a.endTimeGMT || !coordinates.every(isNumber)) return null;
-  if (a.activityType?.typeKey !== b.activityType?.typeKey) return null;
+export const byStart = (activities) => [...activities].sort((x, y) => utc(x.startTimeGMT) - utc(y.startTimeGMT));
+
+// Pause in seconds when b is the same sport and starts soon enough after a, otherwise null.
+export function pauseBetween(a, b) {
+  if (!a.endTimeGMT || a.activityType?.typeKey !== b.activityType?.typeKey) return null;
   const pause = utc(b.startTimeGMT) - utc(a.endTimeGMT);
+  return pause >= 0 && pause <= MAX_PAUSE_S ? pause : null;
+}
+
+// Returns {pause, distance} when b continues a, otherwise null. end is the last GPS point of a.
+export function link(a, b, end) {
+  const pause = pauseBetween(a, b);
+  const coordinates = [...(end ?? [a.endLatitude, a.endLongitude]), b.startLatitude, b.startLongitude];
+  if (pause === null || !coordinates.every(isNumber)) return null;
   const distance = distanceM(...coordinates);
-  return pause >= 0 && pause <= MAX_PAUSE_S && distance <= MAX_DISTANCE_M ? { pause, distance } : null;
+  return distance <= MAX_DISTANCE_M ? { pause, distance } : null;
 }
 
 // Returns chains, newest first; inside a chain the activities are in time order and links[i] joins i and i + 1.
-export function findChains(activities) {
+// ends maps activityId to the last GPS point; endLatitude from Garmin is wrong for some watches.
+export function findChains(activities, ends = new Map()) {
   const chains = [];
-  for (const activity of [...activities].sort((x, y) => utc(x.startTimeGMT) - utc(y.startTimeGMT))) {
+  for (const activity of byStart(activities)) {
     const last = chains.at(-1);
-    const l = last && link(last.activities.at(-1), activity);
+    const previous = last?.activities.at(-1);
+    const l = last && link(previous, activity, ends.get(previous.activityId));
     if (l) {
       last.activities.push(activity);
       last.links.push(l);

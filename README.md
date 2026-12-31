@@ -13,7 +13,7 @@ the times when the automatic sync brings only a part of it to Strava.
 
 | Part | State |
 |---|---|
-| Joining FIT files, Python and JavaScript | works; verified on one pair of walks from a Forerunner 35, longer chains on synthetic files |
+| Joining FIT files, Python and JavaScript | works; verified on walks from a Forerunner 35 and a Vivoactive 4S, longer chains on synthetic files |
 | Web page (list, join, single download) | works in desktop Chrome, not tried on a phone yet |
 | Netlify proxy to the Garmin API | works |
 | Strava accepting the joined file from a phone browser | **not tested yet** |
