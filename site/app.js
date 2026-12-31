@@ -126,8 +126,9 @@ function offerFile(target, bytes, name, ...rest) {
 const fileName = (a, suffix = '') =>
   `${a.startTimeLocal.slice(0, 16).replace(' ', '_').replace(':', '')}_${a.activityType?.typeKey ?? 'activity'}${suffix}.fit`;
 
-const stravaLink = (text) =>
-  el('a', { href: 'https://www.strava.com/upload/select', target: '_blank', rel: 'noopener', textContent: text });
+const stravaLink = (path, text) =>
+  el('a', { href: `https://www.strava.com/${path}`, target: '_blank', rel: 'noopener', textContent: text });
+const uploadLink = (text) => stravaLink('upload/select', text);
 
 // Row with the activity and a button that saves its original file; content is the row's main part.
 function activityRow(tag, a, content) {
@@ -141,7 +142,7 @@ function activityRow(tag, a, content) {
     result.textContent = 'Stahuji…';
     try {
       const bytes = await downloadFit(a.activityId);
-      offerFile(result, bytes, fileName(a), stravaLink('Nahrát na Stravu'));
+      offerFile(result, bytes, fileName(a), uploadLink('Nahrát na Stravu'));
     } catch (error) {
       result.classList.add('error');
       result.textContent = error.message;
@@ -198,7 +199,8 @@ function chainCard({ activities, links }) {
       }
       result.textContent = 'Spojuji…';
       const name = fileName(chosen[0], '_joined');
-      offerFile(result, joinFit(parts), name, 'Než ho nahraješ na Stravu, smaž tam původní části.');
+      offerFile(result, joinFit(parts), name, 'Nejdřív ', stravaLink('athlete/training', 'smaž ve Stravě původní části'),
+        ' a pak ', uploadLink('nahraj spojený soubor'), '.');
     } catch (error) {
       result.classList.add('error');
       result.textContent = error.message;
@@ -211,8 +213,7 @@ function chainCard({ activities, links }) {
   boxes.forEach((b) => b.addEventListener('change', refresh));
   button.addEventListener('click', join);
   refresh();
-  const actions = el('div', { className: 'actions' }, button, stravaLink('Nahrát na Stravu'));
-  return el('section', { className: 'card' }, list, summary, actions, result);
+  return el('section', { className: 'card' }, list, summary, button, result);
 }
 
 function render(activities, ends) {
